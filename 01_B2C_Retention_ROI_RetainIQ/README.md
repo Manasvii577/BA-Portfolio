@@ -1,6 +1,6 @@
 ﻿# RetainIQ — Customer Churn & Retention ROI Strategy (BA Case Study)
 
-**Role:** Business Analyst | **Domain:** B2C Telecom Subscription | **Tools:** Power BI, SQL/Python (Scoring Engine), draw.io
+**Role:** Business Analyst | **Domain:** B2C Telecom Subscription | **Tools:** Power BI, SQL/Python (Scoring Engine), draw.io, Three.js (3D Interactive UI)
 
 ---
 
@@ -20,7 +20,7 @@ Currently, retention operations work **reactively**—waiting until a subscriber
 | Stakeholder | Primary Pain Point | BA Deliverable / Value |
 | :--- | :--- | :--- |
 | **Retention Leadership** | High churn with rising discount cost | Prioritized high-risk queue ranked by net retention value |
-| **Finance & Pricing** | Uncontrolled discounting hurting margins | Margin guardrails + Power BI What-If ROI simulator |
+| **Finance & Pricing** | Uncontrolled discounting hurting margins | Margin guardrails + interactive What-If ROI simulator |
 | **Retention Agents** | ~15-minute manual call diagnosis | Pre-populated top churn driver + approved offer playbook |
 
 ---
@@ -55,8 +55,8 @@ Currently, retention operations work **reactively**—waiting until a subscriber
 * **Model Discrimination:** Leakage-free RandomForest pipeline achieves **0.8445 ROC-AUC**.
 * **Structural Drivers:** Month-to-month contracts and lack of support/security add-ons consistently align with higher churn risk.
 
-### Modeled ROI Simulation Assumptions (Adjustable in Power BI)
-* **Offer Acceptance & Save Rates:** Simulated net ROI depends on assumed customer acceptance rates and discount caps (e.g., 5%–25% range)—treated as **hypotheses to validate in pilot**, not guaranteed actuals.
+### Modeled ROI Simulation Assumptions (Adjustable in Interactive Dashboard)
+* **Offer Acceptance & Save Rates:** Simulated net ROI depends on assumed customer acceptance rates and discount caps (5%–25% range)—treated as **hypotheses to validate in pilot**, not guaranteed actuals.
 * **Spend Efficiency:** Excluding low-margin accounts and capping discounts reduces wasted retention budget in simulation models (~18% illustrative reduction under tested parameters).
 
 ![ROI Offer Breakdown](./visuals/roi_offer_breakdown.png)
@@ -65,7 +65,7 @@ Currently, retention operations work **reactively**—waiting until a subscriber
 
 ## 6. Acceptance Criteria (Sample BA Checks)
 * **Given** a daily scored customer file, **When** a customer has high churn risk but 6-month projected margin below offer cost, **Then** the account is flagged as No Cash Discount in the outbound list.
-* **Given** a retention manager adjusts the discount cap slider in Power BI, **When** parameters update, **Then** projected offer cost, saved revenue, and net ROI recalculate dynamically without broken visuals.
+* **Given** a retention manager adjusts the discount cap slider in the What-If simulator, **When** parameters update, **Then** projected offer cost, saved revenue, and net ROI recalculate dynamically without broken visuals.
 * **Given** an account received a monetary retention discount within the last 12 months, **When** re-evaluated, **Then** a second cash discount is blocked by business rule.
 
 ---
@@ -84,7 +84,8 @@ Currently, retention operations work **reactively**—waiting until a subscriber
 
 ---
 
-## 9. Artifacts & Links
+## 9. Artifacts & Live Links
+* 🎮 **[Interactive 3D Dashboard](./dashboard_3d.html)** — 3D Revenue-at-Risk matrix + live What-If ROI & Margin Guardrail simulator.
 * 📄 **[Business Requirement Document (BRD)](./docs/BRD_RetainIQ.pdf)**
 * 📊 **[Workflow Diagram](./docs/As_Is_vs_To_Be_Flow.png)** | **[Dashboard Visual](./visuals/powerbi_dashboard.png)** | **[SHAP Visual](./visuals/shap_churn_drivers.png)** | **[ROI Visual](./visuals/roi_offer_breakdown.png)**
 * 🔗 **[Master Portfolio Hub](https://github.com/Manasvii577/BA-Portfolio)**

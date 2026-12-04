@@ -1,0 +1,434 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetainIQ — 3D Business Analyst & Retention ROI Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(17, 25, 40, 0.78);
+      --border: rgba(99, 179, 237, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --indigo: #818cf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at 15% 15%, #0f1c38 0%, #070b14 55%, #04070d 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 24px 36px;
+    }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 14px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .brand h1 {
+      font-size: 1.55rem; letter-spacing: 0.4px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #10b981);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .brand p { color: var(--muted); font-size: 0.85rem; margin-top: 3px; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd; padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 15px 18px; backdrop-filter: blur(12px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transform: translateY(0); transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .kpi-card:hover { transform: translateY(-3px); border-color: rgba(56, 189, 248, 0.55); }
+    .kpi-label { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.7px; }
+    .kpi-val { font-size: 1.55rem; font-weight: 700; margin: 6px 0 4px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+    .main-grid {
+      display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; margin-bottom: 18px;
+    }
+    @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 18px; backdrop-filter: blur(12px);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .panel-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+    }
+    .panel-title { font-size: 1rem; font-weight: 600; color: #e2e8f0; }
+    .panel-hint { font-size: 0.75rem; color: var(--cyan); }
+    #canvas-wrap {
+      width: 100%; height: 360px; border-radius: 12px; overflow: hidden; position: relative;
+      background: radial-gradient(circle at center, #0e172a 0%, #050811 100%);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .legend-bar {
+      position: absolute; bottom: 10px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      background: rgba(7, 11, 20, 0.8); padding: 7px 12px; border-radius: 8px; font-size: 0.75rem;
+    }
+    .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+    .sim-group { margin-bottom: 15px; }
+    .sim-label { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 6px; }
+    .sim-label span:last-child { color: var(--cyan); font-weight: 700; }
+    input[type="range"] {
+      width: 100%; accent-color: #38bdf8; cursor: pointer;
+    }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 10px 12px; border-radius: 10px; margin-bottom: 14px;
+    }
+    .toggle-row label { font-size: 0.84rem; font-weight: 600; color: #d1fae5; }
+    .toggle-row small { display: block; color: var(--muted); font-size: 0.73rem; }
+    .sim-summary {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;
+    }
+    .mini-box {
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 10px 12px; border-radius: 10px;
+    }
+    .mini-box .lbl { font-size: 0.72rem; color: var(--muted); }
+    .mini-box .num { font-size: 1.15rem; font-weight: 700; margin-top: 3px; }
+    .bottom-grid {
+      display: grid; grid-template-columns: 1fr 1.25fr; gap: 18px;
+    }
+    @media (max-width: 1024px) { .bottom-grid { grid-template-columns: 1fr; } }
+    .driver-row { margin-bottom: 12px; }
+    .driver-top { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; }
+    .bar-bg { width: 100%; height: 9px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 6px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+    .pill {
+      padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600;
+    }
+    .pill-high { background: rgba(244, 63, 94, 0.18); color: #fda4af; }
+    .pill-med { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .pill-guard { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+    .btn-row { display: flex; gap: 8px; }
+    button {
+      background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #e0f2fe; padding: 5px 10px; border-radius: 8px; font-size: 0.75rem; cursor: pointer;
+    }
+    button:hover { background: rgba(56, 189, 248, 0.28); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>RetainIQ — 3D Customer Retention & ROI Strategy Console</h1>
+      <p>Business Analyst Decision Workbench | 7,043 Telecom Accounts | Leakage-Free Scoring + Margin Guardrails</p>
+    </div>
+    <div class="badges">
+      <span class="badge">ROC-AUC: 0.8445</span>
+      <span class="badge">Baseline Churn: 26.5%</span>
+      <span class="badge">SHAP Explainability</span>
+      <span class="badge">BA What-If Engine</span>
+    </div>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Active Base</div>
+      <div class="kpi-val" style="color:#38bdf8;">7,043</div>
+      <div class="kpi-sub">1,869 historical churned accounts</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Annual Revenue at Risk</div>
+      <div class="kpi-val" style="color:#f43f5e;">$1.67M</div>
+      <div class="kpi-sub">75%+ concentrated in Month-to-Month</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Simulated Net Saved ARR</div>
+      <div class="kpi-val" id="kpi-saved" style="color:#10b981;">$412,800</div>
+      <div class="kpi-sub" id="kpi-retained-users">~518 high-value subscribers retained</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Campaign Net ROI Multiple</div>
+      <div class="kpi-val" id="kpi-roi" style="color:#818cf8;">3.42x</div>
+      <div class="kpi-sub" id="kpi-waste-saved">Margin Guardrail active (low-CLV filtered)</div>
+    </div>
+  </section>
+
+  <section class="main-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">3D Revenue-at-Risk Matrix (Contract Type × Risk Tier)</span>
+        <div class="btn-row">
+          <button onclick="toggleSpin()">Pause / Spin 3D</button>
+          <button onclick="resetView()">Reset Angle</button>
+        </div>
+      </div>
+      <div id="canvas-wrap">
+        <div class="legend-bar">
+          <span><i class="dot" style="background:#f43f5e;"></i>High Risk (&gt;0.70)</span>
+          <span><i class="dot" style="background:#f59e0b;"></i>Medium Risk (0.40–0.70)</span>
+          <span><i class="dot" style="background:#10b981;"></i>Low Risk (&lt;0.40)</span>
+          <span style="color:#94a3b8;">Drag to rotate 3D • Height = Annual Revenue at Risk</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">BA What-If ROI & Margin Guardrail Simulator</span>
+        <span class="panel-hint">Live Recalculation</span>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <label for="guardrail-toggle">6-Month Margin Guardrail Rule</label>
+          <small>Blocks cash discounts where offer cost exceeds 6-mo margin</small>
+        </div>
+        <input type="checkbox" id="guardrail-toggle" checked style="width:20px;height:20px;accent-color:#10b981;cursor:pointer;" onchange="recalc()" />
+      </div>
+
+      <div class="sim-group">
+        <div class="sim-label"><span>Retention Discount Cap (%)</span><span id="lbl-disc">12%</span></div>
+        <input type="range" id="rng-disc" min="5" max="25" value="12" oninput="recalc()" />
+      </div>
+
+      <div class="sim-group">
+        <div class="sim-label"><span>Assumed Offer Acceptance / Save Rate (%)</span><span id="lbl-save">34%</span></div>
+        <input type="range" id="rng-save" min="15" max="55" value="34" oninput="recalc()" />
+      </div>
+
+      <div class="sim-group">
+        <div class="sim-label"><span>Target High-Risk Cohort Coverage (%)</span><span id="lbl-cov">80%</span></div>
+        <input type="range" id="rng-cov" min="30" max="100" value="80" oninput="recalc()" />
+      </div>
+
+      <div class="sim-summary">
+        <div class="mini-box">
+          <div class="lbl">Retention Offer Spend</div>
+          <div class="num" id="box-cost" style="color:#f59e0b;">$120,700</div>
+        </div>
+        <div class="mini-box">
+          <div class="lbl">Net Profit Gain (Post-Cost)</div>
+          <div class="num" id="box-net" style="color:#10b981;">$292,100</div>
+        </div>
+        <div class="mini-box">
+          <div class="lbl">Wasted Spend Blocked</div>
+          <div class="num" id="box-blocked" style="color:#38bdf8;">$26,500</div>
+        </div>
+        <div class="mini-box">
+          <div class="lbl">Pilot Control Split</div>
+          <div class="num" style="color:#cbd5e1;">80% / 20%</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bottom-grid">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">Top SHAP Churn Drivers (Root-Cause Attribution)</span>
+        <span class="panel-hint">Pre-Cancellation Signals</span>
+      </div>
+      <div class="driver-row">
+        <div class="driver-top"><span>1. Month-to-Month Contract</span><span style="color:#f43f5e;">+0.38 Impact</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:92%;background:linear-gradient(90deg,#f43f5e,#fb7185);"></div></div>
+      </div>
+      <div class="driver-row">
+        <div class="driver-top"><span>2. Short Tenure (&lt; 6 Months)</span><span style="color:#f59e0b;">+0.29 Impact</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:74%;background:linear-gradient(90deg,#f59e0b,#fbbf24);"></div></div>
+      </div>
+      <div class="driver-row">
+        <div class="driver-top"><span>3. No Tech Support / Online Security</span><span style="color:#38bdf8;">+0.24 Impact</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:62%;background:linear-gradient(90deg,#0284c7,#38bdf8);"></div></div>
+      </div>
+      <div class="driver-row">
+        <div class="driver-top"><span>4. Fiber Optic High Monthly Charges</span><span style="color:#818cf8;">+0.19 Impact</span></div>
+        <div class="bar-bg"><div class="bar-fill" style="width:50%;background:linear-gradient(90deg,#6366f1,#818cf8);"></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">BA Action Playbook & Business Rules (As-Is → To-Be)</span>
+        <span class="panel-hint">CRM Routing</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Segment & Driver</th>
+            <th>Risk</th>
+            <th>Targeted Intervention (To-Be)</th>
+            <th>Rule / Guardrail</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Fiber + Month-to-Month</td>
+            <td><span class="pill pill-high">High</span></td>
+            <td>1-Yr Contract Upgrade + 10% Credit</td>
+            <td>Max 1 cash offer / 12 mos</td>
+          </tr>
+          <tr>
+            <td>Missing Tech Support</td>
+            <td><span class="pill pill-high">High</span></td>
+            <td>Free 3-Month Support & Security Add-On</td>
+            <td>Zero cash discount needed</td>
+          </tr>
+          <tr>
+            <td>New User (&lt; 60 Days)</td>
+            <td><span class="pill pill-med">Med</span></td>
+            <td>Proactive Day-30 & Day-60 Onboarding Call</td>
+            <td>Cuts early triage by ~85%</td>
+          </tr>
+          <tr>
+            <td>Low 6-Month Margin</td>
+            <td><span class="pill pill-guard">Blocked</span></td>
+            <td>Self-Serve Plan Optimization Only</td>
+            <td>Margin Guardrail Override</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    // --- 1. What-If ROI Engine ---
+    function recalc() {
+      const disc = Number(document.getElementById("rng-disc").value) / 100;
+      const saveRate = Number(document.getElementById("rng-save").value) / 100;
+      const cov = Number(document.getElementById("rng-cov").value) / 100;
+      const guardrail = document.getElementById("guardrail-toggle").checked;
+
+      document.getElementById("lbl-disc").textContent = Math.round(disc * 100) + "%";
+      document.getElementById("lbl-save").textContent = Math.round(saveRate * 100) + "%";
+      document.getElementById("lbl-cov").textContent = Math.round(cov * 100) + "%";
+
+      const addressableARR = 1280000 * cov;
+      const retainedARR = addressableARR * saveRate;
+      const rawOfferCost = addressableARR * disc * 0.78;
+      const blockedSpend = guardrail ? rawOfferCost * 0.18 : 0;
+      const finalCost = Math.max(rawOfferCost - blockedSpend, 12000);
+      const netGain = retainedARR - finalCost;
+      const roiMultiple = retainedARR / finalCost;
+      const retainedUsers = Math.round((1420 * cov) * saveRate);
+
+      document.getElementById("kpi-saved").textContent = "$" + Math.round(retainedARR).toLocaleString();
+      document.getElementById("kpi-retained-users").textContent = "~" + retainedUsers + " high-value subscribers retained";
+      document.getElementById("kpi-roi").textContent = roiMultiple.toFixed(2) + "x";
+      document.getElementById("kpi-waste-saved").textContent = guardrail
+        ? "Margin Guardrail ON (low-CLV cash cuts blocked)"
+        : "Guardrail OFF (blanket discount leakage risk)";
+
+      document.getElementById("box-cost").textContent = "$" + Math.round(finalCost).toLocaleString();
+      document.getElementById("box-net").textContent = "$" + Math.round(netGain).toLocaleString();
+      document.getElementById("box-blocked").textContent = "$" + Math.round(blockedSpend).toLocaleString();
+
+      update3DBars(disc, saveRate);
+    }
+
+    // --- 2. Three.js 3D Revenue-at-Risk Tower Chart ---
+    const wrap = document.getElementById("canvas-wrap");
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+    camera.position.set(6.8, 5.6, 7.6);
+    camera.lookAt(0, 1.3, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    wrap.insertBefore(renderer.domElement, wrap.firstChild);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+    const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    dirLight.position.set(6, 10, 7);
+    scene.add(dirLight);
+
+    const grid = new THREE.GridHelper(8, 8, 0x38bdf8, 0x1e293b);
+    scene.add(grid);
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    // 3 Contract Types (X) x 3 Risk Tiers (Z)
+    const matrix = [
+      // Month-to-Month (High, Med, Low)
+      { x: -2.2, z: -1.8, baseH: 3.8, color: 0xf43f5e },
+      { x: -2.2, z:  0.0, baseH: 2.3, color: 0xf59e0b },
+      { x: -2.2, z:  1.8, baseH: 1.1, color: 0x10b981 },
+      // One Year
+      { x:  0.0, z: -1.8, baseH: 1.5, color: 0xf43f5e },
+      { x:  0.0, z:  0.0, baseH: 1.2, color: 0xf59e0b },
+      { x:  0.0, z:  1.8, baseH: 0.8, color: 0x10b981 },
+      // Two Year
+      { x:  2.2, z: -1.8, baseH: 0.7, color: 0xf43f5e },
+      { x:  2.2, z:  0.0, baseH: 0.6, color: 0xf59e0b },
+      { x:  2.2, z:  1.8, baseH: 0.5, color: 0x10b981 },
+    ];
+
+    const bars = [];
+    matrix.forEach(item => {
+      const geo = new THREE.BoxGeometry(1.05, 1, 1.05);
+      const mat = new THREE.MeshStandardMaterial({
+        color: item.color,
+        emissive: item.color,
+        emissiveIntensity: 0.22,
+        roughness: 0.28,
+        metalness: 0.35
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(item.x, item.baseH / 2, item.z);
+      mesh.scale.y = item.baseH;
+      mesh.userData.baseH = item.baseH;
+      group.add(mesh);
+      bars.push(mesh);
+    });
+
+    function update3DBars(disc, saveRate) {
+      const reductionFactor = 1 - (saveRate * 0.45);
+      bars.forEach((b, i) => {
+        const targetH = Math.max(0.35, b.userData.baseH * (i % 3 === 0 ? reductionFactor : 1));
+        b.scale.y = targetH;
+        b.position.y = targetH / 2;
+      });
+    }
+
+    let autoSpin = true;
+    let isDragging = false;
+    let prevX = 0;
+
+    wrap.addEventListener("mousedown", e => { isDragging = true; prevX = e.clientX; });
+    window.addEventListener("mouseup", () => { isDragging = false; });
+    window.addEventListener("mousemove", e => {
+      if (!isDragging) return;
+      group.rotation.y += (e.clientX - prevX) * 0.008;
+      prevX = e.clientX;
+    });
+
+    function toggleSpin() { autoSpin = !autoSpin; }
+    function resetView() { group.rotation.y = 0; }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (autoSpin && !isDragging) group.rotation.y += 0.0045;
+      renderer.render(scene, camera);
+    }
+    animate();
+    recalc();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = wrap.clientWidth / wrap.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    });
+  </script>
+</body>
+</html>
